@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mahfuzh Mulk — Backend Developer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ─── TOKENS ───────────────────────────────────────────────── */
+    :root {
+      --bg:       #060912;
+      --bg-1:     #0c1120;
+      --bg-2:     #111827;
+      --surface:  #151d2e;
+      --line:     rgba(0,255,163,0.12);
+      --accent:   #00ffa3;
+      --accent-2: #6c63ff;
+      --accent-3: #ff4d6d;
+      --text:     #e2e8f0;
+      --muted:    #64748b;
+      --mono:     'JetBrains Mono', monospace;
+      --sans:     'Space Grotesk', sans-serif;
+    }
+
+    /* ─── RESET ────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ─── CURSOR ───────────────────────────────────────────────── */
+    #cursor-dot {
+      position: fixed; width: 8px; height: 8px;
+      background: var(--accent); border-radius: 50%;
+      pointer-events: none; z-index: 9999;
+      transform: translate(-50%,-50%);
+      transition: background 0.2s, transform 0.1s;
+    }
+    #cursor-ring {
+      position: fixed; width: 32px; height: 32px;
+      border: 1.5px solid rgba(0,255,163,0.5); border-radius: 50%;
+      pointer-events: none; z-index: 9998;
+      transform: translate(-50%,-50%);
+      transition: width 0.3s, height 0.3s, border-color 0.3s, transform 0.12s ease-out;
+    }
+    body:has(a:hover) #cursor-ring,
+    body:has(button:hover) #cursor-ring {
+      width: 48px; height: 48px;
+      border-color: var(--accent);
+    }
+
+    /* ─── NOISE GRAIN ──────────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 100; opacity: 0.35;
+    }
+
+    /* ─── GRID LINES ───────────────────────────────────────────── */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none; z-index: 0; opacity: 0.6;
+    }
+
+    /* ─── NAV ──────────────────────────────────────────────────── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 500;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 max(2rem, 5vw); height: 64px;
+      background: rgba(6,9,18,0.8);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-logo {
+      font-family: var(--mono); font-size: 0.85rem; color: var(--accent);
+      text-decoration: none; letter-spacing: 0.08em;
+    }
+    .nav-logo span { color: var(--muted); }
+    .nav-links { display: flex; gap: 2rem; list-style: none; }
+    .nav-links a {
+      font-family: var(--mono); font-size: 0.78rem; color: var(--muted);
+      text-decoration: none; letter-spacing: 0.1em; text-transform: uppercase;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-status {
+      display: flex; align-items: center; gap: 0.5rem;
+      font-family: var(--mono); font-size: 0.72rem; color: var(--muted);
+    }
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.85)} }
+
+    /* ─── HERO ─────────────────────────────────────────────────── */
+    #hero {
+      position: relative; z-index: 1;
+      min-height: 100dvh;
+      display: grid; grid-template-columns: 1fr 1fr;
+      align-items: center;
+      padding: 0 max(2rem, 6vw);
+      gap: 4rem;
+    }
+    .hero-left { display: flex; flex-direction: column; gap: 1.5rem; }
+    .hero-tag {
+      font-family: var(--mono); font-size: 0.72rem;
+      color: var(--accent); letter-spacing: 0.18em; text-transform: uppercase;
+      display: flex; align-items: center; gap: 0.6rem;
+    }
+    .hero-tag::before {
+      content: ''; width: 24px; height: 1px; background: var(--accent);
+    }
+    h1 {
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      font-weight: 700; line-height: 1.08;
+      letter-spacing: -0.03em;
+    }
+    h1 .name-accent { color: var(--accent); }
+    h1 .name-dim { color: var(--muted); font-weight: 300; }
+    .hero-desc {
+      font-size: 1rem; line-height: 1.7;
+      color: var(--muted); max-width: 480px;
+    }
+    .hero-desc code {
+      font-family: var(--mono); font-size: 0.88em;
+      color: var(--accent); background: rgba(0,255,163,0.08);
+      padding: 0.1em 0.4em; border-radius: 4px;
+    }
+    .hero-ctas { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.75rem 1.6rem;
+      background: var(--accent); color: #060912;
+      font-family: var(--mono); font-size: 0.82rem; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      border: none; border-radius: 6px; text-decoration: none;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 0 20px rgba(0,255,163,0.3);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 32px rgba(0,255,163,0.5);
+    }
+    .btn-primary:active { transform: translateY(0) scale(0.98); }
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.75rem 1.6rem;
+      background: transparent; color: var(--text);
+      font-family: var(--mono); font-size: 0.82rem; font-weight: 500;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      border: 1px solid rgba(226,232,240,0.2); border-radius: 6px;
+      text-decoration: none;
+      transition: border-color 0.2s, color 0.2s, transform 0.15s;
+    }
+    .btn-ghost:hover {
+      border-color: var(--accent); color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .hero-stack {
+      display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;
+    }
+    .stack-tag {
+      font-family: var(--mono); font-size: 0.7rem;
+      color: var(--muted); background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.07);
+      padding: 0.3rem 0.7rem; border-radius: 4px;
+    }
+
+    /* ─── MONSTER ──────────────────────────────────────────────── */
+    .hero-right {
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+    }
+    .monster-wrap {
+      position: relative; width: min(420px, 90%);
+      animation: float 4s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%,100%{transform:translateY(0)}
+      50%{transform:translateY(-16px)}
+    }
+    .monster-glow {
+      position: absolute; bottom: -40px; left: 50%;
+      transform: translateX(-50%);
+      width: 60%; height: 40px;
+      background: radial-gradient(ellipse, rgba(0,255,163,0.25) 0%, transparent 70%);
+      animation: glow-pulse 4s ease-in-out infinite;
+      border-radius: 50%;
+    }
+    @keyframes glow-pulse {
+      0%,100%{opacity:0.6;transform:translateX(-50%) scaleX(1)}
+      50%{opacity:1;transform:translateX(-50%) scaleX(0.85)}
+    }
+    #monster-svg { width: 100%; height: auto; filter: drop-shadow(0 0 30px rgba(0,255,163,0.2)); }
+
+    /* Monster idle body breathing */
+    .monster-body { transform-origin: center bottom; animation: breathe 3s ease-in-out infinite; }
+    @keyframes breathe {
+      0%,100%{transform:scaleY(1)}
+      50%{transform:scaleY(1.02)}
+    }
+
+    /* Blink */
+    .eye-lid {
+      transform-origin: center;
+      animation: blink 5s ease-in-out infinite;
+    }
+    @keyframes blink {
+      0%,94%,100%{transform:scaleY(1)}
+      96%{transform:scaleY(0.05)}
+      98%{transform:scaleY(1)}
+    }
+
+    /* Monster tail wag */
+    .monster-tail { transform-origin: 10px 4px; animation: wag 2s ease-in-out infinite; }
+    @keyframes wag {
+      0%,100%{transform:rotate(-8deg)}
+      50%{transform:rotate(12deg)}
+    }
+
+    /* Horns pulse */
+    .horn { animation: horn-glow 2s ease-in-out infinite alternate; }
+    @keyframes horn-glow {
+      from{filter:drop-shadow(0 0 4px rgba(108,99,255,0.4))}
+      to{filter:drop-shadow(0 0 12px rgba(108,99,255,0.9))}
+    }
+
+    /* ─── SECTION BASE ─────────────────────────────────────────── */
+    section {
+      position: relative; z-index: 1;
+      padding: 6rem max(2rem, 6vw);
+    }
+    .section-label {
+      font-family: var(--mono); font-size: 0.72rem;
+      color: var(--accent); letter-spacing: 0.18em; text-transform: uppercase;
+      display: flex; align-items: center; gap: 0.6rem;
+      margin-bottom: 0.75rem;
+    }
+    .section-label::before { content: ''; width: 24px; height: 1px; background: var(--accent); }
+    .section-title {
+      font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+      font-weight: 700; letter-spacing: -0.02em;
+      margin-bottom: 3rem; line-height: 1.15;
+    }
+
+    /* ─── ABOUT ────────────────────────────────────────────────── */
+    #about { border-top: 1px solid var(--line); }
+    .about-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 4rem; align-items: start;
+    }
+    .about-text p {
+      color: var(--muted); line-height: 1.8; font-size: 1rem;
+      margin-bottom: 1.2rem;
+    }
+    .about-text p:last-child { margin-bottom: 0; }
+    .about-text strong { color: var(--text); }
+    .about-stats {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+      border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+      background: var(--line);
+    }
+    .stat-cell {
+      background: var(--surface); padding: 1.5rem;
+      display: flex; flex-direction: column; gap: 0.3rem;
+    }
+    .stat-number {
+      font-family: var(--mono); font-size: 2.2rem; font-weight: 700;
+      color: var(--accent); line-height: 1;
+    }
+    .stat-label {
+      font-size: 0.8rem; color: var(--muted); letter-spacing: 0.04em;
+    }
+
+    /* ─── SKILLS ───────────────────────────────────────────────── */
+    #skills { border-top: 1px solid var(--line); }
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.5px;
+      border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+      background: var(--line);
+    }
+    .skill-card {
+      background: var(--surface); padding: 1.5rem 1.75rem;
+      transition: background 0.25s;
+      position: relative; overflow: hidden;
+    }
+    .skill-card::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(0,255,163,0.04), transparent);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .skill-card:hover { background: #1a2440; }
+    .skill-card:hover::before { opacity: 1; }
+    .skill-icon {
+      font-size: 1.6rem; margin-bottom: 0.75rem; display: block;
+      filter: grayscale(0.3);
+    }
+    .skill-name {
+      font-weight: 600; font-size: 0.95rem;
+      margin-bottom: 0.4rem;
+    }
+    .skill-tags {
+      display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem;
+    }
+    .skill-tag {
+      font-family: var(--mono); font-size: 0.68rem;
+      color: var(--muted); background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.07);
+      padding: 0.2rem 0.5rem; border-radius: 3px;
+    }
+
+    /* ─── PROJECTS ─────────────────────────────────────────────── */
+    #projects { border-top: 1px solid var(--line); }
+    .projects-grid {
+      display: grid; grid-template-columns: repeat(12, 1fr); gap: 1.5px;
+      border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+      background: var(--line);
+    }
+    .project-card {
+      background: var(--surface); padding: 2rem;
+      position: relative; overflow: hidden;
+      transition: background 0.25s;
+    }
+    .project-card:hover { background: #1a2440; }
+    .project-card.wide { grid-column: span 7; }
+    .project-card.narrow { grid-column: span 5; }
+    .project-card.full { grid-column: span 6; }
+
+    /* Spotlight effect */
+    .project-card::after {
+      content: ''; position: absolute;
+      width: 200px; height: 200px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,255,163,0.06) 0%, transparent 70%);
+      pointer-events: none; opacity: 0; transition: opacity 0.3s;
+      transform: translate(-50%, -50%);
+    }
+    .project-card:hover::after { opacity: 1; }
+
+    .project-number {
+      font-family: var(--mono); font-size: 0.68rem;
+      color: var(--muted); margin-bottom: 1rem; letter-spacing: 0.1em;
+    }
+    .project-name {
+      font-size: 1.25rem; font-weight: 700;
+      margin-bottom: 0.5rem; line-height: 1.3;
+    }
+    .project-desc {
+      font-size: 0.88rem; color: var(--muted); line-height: 1.65;
+      margin-bottom: 1.25rem;
+    }
+    .project-stack {
+      display: flex; flex-wrap: wrap; gap: 0.4rem;
+    }
+    .project-tag {
+      font-family: var(--mono); font-size: 0.68rem;
+      color: var(--accent); background: rgba(0,255,163,0.08);
+      border: 1px solid rgba(0,255,163,0.2);
+      padding: 0.25rem 0.6rem; border-radius: 4px;
+    }
+    .project-links {
+      margin-top: 1.5rem; display: flex; gap: 0.75rem;
+    }
+    .project-link {
+      font-family: var(--mono); font-size: 0.72rem;
+      color: var(--muted); text-decoration: none;
+      display: flex; align-items: center; gap: 0.35rem;
+      transition: color 0.2s;
+    }
+    .project-link:hover { color: var(--accent); }
+    .project-link svg { width: 12px; height: 12px; }
+
+    /* ─── CONTACT ──────────────────────────────────────────────── */
+    #contact {
+      border-top: 1px solid var(--line);
+      text-align: center;
+    }
+    .contact-inner { max-width: 600px; margin: 0 auto; }
+    .contact-big {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 700; letter-spacing: -0.03em;
+      line-height: 1.1; margin-bottom: 1.2rem;
+    }
+    .contact-big .green { color: var(--accent); }
+    .contact-sub {
+      color: var(--muted); font-size: 1rem; line-height: 1.7;
+      margin-bottom: 2.5rem;
+    }
+    .contact-email {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      font-family: var(--mono); font-size: 1rem;
+      color: var(--accent); text-decoration: none;
+      border-bottom: 1px solid rgba(0,255,163,0.3);
+      padding-bottom: 2px; transition: border-color 0.2s;
+      margin-bottom: 2.5rem;
+    }
+    .contact-email:hover { border-color: var(--accent); }
+    .social-links { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+    .social-link {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      font-family: var(--mono); font-size: 0.78rem;
+      color: var(--muted); text-decoration: none;
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.07);
+      padding: 0.6rem 1.2rem; border-radius: 6px;
+      transition: color 0.2s, border-color 0.2s, transform 0.15s;
+    }
+    .social-link:hover { color: var(--accent); border-color: var(--accent); transform: translateY(-2px); }
+
+    /* ─── FOOTER ───────────────────────────────────────────────── */
+    footer {
+      position: relative; z-index: 1;
+      border-top: 1px solid var(--line);
+      padding: 1.5rem max(2rem, 6vw);
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: var(--mono); font-size: 0.7rem; color: var(--muted);
+    }
+
+    /* ─── SCROLL REVEAL ────────────────────────────────────────── */
+    .reveal {
+      opacity: 0; transform: translateY(28px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+
+    /* ─── MONSTER REACTION ─────────────────────────────────────── */
+    .monster-mouth-normal { display: block; }
+    .monster-mouth-happy  { display: none; }
+    .monster-excited .monster-mouth-normal { display: none; }
+    .monster-excited .monster-mouth-happy  { display: block; }
+    .monster-excited #monster-svg { filter: drop-shadow(0 0 40px rgba(0,255,163,0.45)); }
+
+    /* ─── MOBILE ───────────────────────────────────────────────── */
+    @media (max-width: 900px) {
+      #hero { grid-template-columns: 1fr; padding-top: 100px; gap: 3rem; }
+      .hero-right { order: -1; }
+      .monster-wrap { width: min(280px, 70%); }
+      .about-grid { grid-template-columns: 1fr; gap: 2.5rem; }
+      .project-card.wide,
+      .project-card.narrow,
+      .project-card.full { grid-column: span 12; }
+    }
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .nav-status { display: none; }
+      .about-stats { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* ─── SCANLINE EFFECT ──────────────────────────────────────── */
+    .scanline {
+      position: fixed; inset: 0; z-index: 99; pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 2px,
+        rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px
+      );
+    }
+
+    /* ─── TERMINAL CURSOR ──────────────────────────────────────── */
+    .blink-cursor {
+      display: inline-block; width: 2px; height: 1em;
+      background: var(--accent); vertical-align: middle;
+      animation: cursor-blink 1s step-end infinite;
+      margin-left: 2px;
+    }
+    @keyframes cursor-blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  </style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+<div class="scanline"></div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#hero">mm<span>.dev</span></a>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <div class="nav-status">
+    <div class="status-dot"></div>
+    Available for work
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-left">
+    <div class="hero-tag reveal">Backend Developer</div>
+    <h1 class="reveal reveal-delay-1">
+      <span class="name-dim">Hi, I'm</span><br>
+      <span class="name-accent">Mahfuzh</span><br>
+      <span>Mulk</span><span class="blink-cursor"></span>
+    </h1>
+    <p class="hero-desc reveal reveal-delay-2">
+      Building robust <code>APIs</code>, scalable <code>systems</code>, and
+      clean server-side architecture. I make the back end work — so the
+      front end can shine.
+    </p>
+    <div class="hero-ctas reveal reveal-delay-3">
+      <a href="#projects" class="btn-primary">View Projects</a>
+      <a href="#contact" class="btn-ghost">Get in Touch</a>
+    </div>
+    <div class="hero-stack reveal reveal-delay-3">
+      <span class="stack-tag">Node.js</span>
+      <span class="stack-tag">Go</span>
+      <span class="stack-tag">PostgreSQL</span>
+      <span class="stack-tag">REST API</span>
+      <span class="stack-tag">Docker</span>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="monster-wrap" id="monster-container">
+      <div class="monster-glow"></div>
+      <!-- MONSTER SVG -->
+      <svg id="monster-svg" viewBox="0 0 400 460" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="bodyGrad" cx="50%" cy="40%" r="55%">
+            <stop offset="0%" stop-color="#1e3a5f"/>
+            <stop offset="100%" stop-color="#0c1f3f"/>
+          </radialGradient>
+          <radialGradient id="bellyGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#162d50"/>
+            <stop offset="100%" stop-color="#0c1f3f" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="eyeGlowL" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#00ffa3" stop-opacity="0.6"/>
+            <stop offset="100%" stop-color="#00ffa3" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="eyeGlowR" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#00ffa3" stop-opacity="0.6"/>
+            <stop offset="100%" stop-color="#00ffa3" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="glow-filter">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- Shadow under monster -->
+        <ellipse cx="200" cy="445" rx="95" ry="12" fill="rgba(0,255,163,0.08)"/>
+
+        <g class="monster-body">
+          <!-- TAIL -->
+          <g class="monster-tail">
+            <path d="M 310 310 Q 370 290 380 340 Q 390 380 350 370" stroke="#0c1f3f" stroke-width="18" stroke-linecap="round" fill="none"/>
+            <path d="M 310 310 Q 370 290 380 340 Q 390 380 350 370" stroke="#1e3a5f" stroke-width="10" stroke-linecap="round" fill="none"/>
+            <!-- Tail tip spikes -->
+            <path d="M 348 364 L 358 350 L 360 368 Z" fill="#6c63ff"/>
+            <path d="M 355 372 L 368 362 L 366 378 Z" fill="#6c63ff"/>
+          </g>
+
+          <!-- HORNS -->
+          <g class="horn">
+            <path d="M 148 120 L 132 68 L 164 110 Z" fill="#6c63ff"/>
+            <path d="M 148 120 L 136 84 L 158 112 Z" fill="#8a82ff"/>
+          </g>
+          <g class="horn" style="animation-delay:0.4s">
+            <path d="M 252 120 L 268 68 L 236 110 Z" fill="#6c63ff"/>
+            <path d="M 252 120 L 264 84 L 242 112 Z" fill="#8a82ff"/>
+          </g>
+          <!-- Small horn middle -->
+          <path d="M 196 105 L 192 74 L 208 74 L 204 105 Z" fill="#4a43cc"/>
+          <path d="M 197 100 L 193 78 L 207 78 L 203 100 Z" fill="#6c63ff"/>
+
+          <!-- MAIN BODY -->
+          <ellipse cx="200" cy="280" rx="130" ry="150" fill="url(#bodyGrad)"/>
+          <ellipse cx="200" cy="300" rx="105" ry="100" fill="url(#bellyGrad)" opacity="0.5"/>
+
+          <!-- Body outline glow -->
+          <ellipse cx="200" cy="280" rx="130" ry="150" fill="none" stroke="rgba(0,255,163,0.12)" stroke-width="1.5"/>
+
+          <!-- Circuit lines on body -->
+          <g opacity="0.25" stroke="#00ffa3" stroke-width="0.8" fill="none">
+            <path d="M 170 230 L 170 260 L 185 260"/>
+            <path d="M 230 230 L 230 260 L 215 260"/>
+            <path d="M 185 310 L 185 330 L 200 330 L 200 345"/>
+            <circle cx="170" cy="230" r="2.5" fill="#00ffa3"/>
+            <circle cx="230" cy="230" r="2.5" fill="#00ffa3"/>
+            <circle cx="200" cy="345" r="2.5" fill="#00ffa3"/>
+          </g>
+
+          <!-- HEAD -->
+          <ellipse cx="200" cy="200" rx="105" ry="95" fill="url(#bodyGrad)"/>
+          <ellipse cx="200" cy="200" rx="105" ry="95" fill="none" stroke="rgba(0,255,163,0.1)" stroke-width="1.5"/>
+
+          <!-- EARS -->
+          <ellipse cx="100" cy="190" rx="22" ry="30" fill="#0c1f3f" stroke="rgba(0,255,163,0.08)" stroke-width="1"/>
+          <ellipse cx="100" cy="190" rx="13" ry="19" fill="#1e3a5f"/>
+          <ellipse cx="300" cy="190" rx="22" ry="30" fill="#0c1f3f" stroke="rgba(0,255,163,0.08)" stroke-width="1"/>
+          <ellipse cx="300" cy="190" rx="13" ry="19" fill="#1e3a5f"/>
+
+          <!-- EYE GLOW HALOS -->
+          <ellipse cx="163" cy="196" rx="32" ry="28" fill="url(#eyeGlowL)" opacity="0.7"/>
+          <ellipse cx="237" cy="196" rx="32" ry="28" fill="url(#eyeGlowR)" opacity="0.7"/>
+
+          <!-- LEFT EYE -->
+          <g id="eye-left">
+            <ellipse cx="163" cy="196" rx="24" ry="22" fill="#060912"/>
+            <ellipse cx="163" cy="196" rx="24" ry="22" fill="none" stroke="#00ffa3" stroke-width="1.5"/>
+            <!-- Pupil -->
+            <circle id="pupil-left" cx="163" cy="196" r="11" fill="#00ffa3" opacity="0.9"/>
+            <circle id="pupil-left-inner" cx="166" cy="193" r="6" fill="#060912"/>
+            <circle cx="168" cy="191" r="2.5" fill="white" opacity="0.6"/>
+            <!-- Eyelid -->
+            <rect class="eye-lid" x="139" y="174" width="48" height="22" rx="22" fill="#0c1f3f"/>
+          </g>
+
+          <!-- RIGHT EYE -->
+          <g id="eye-right">
+            <ellipse cx="237" cy="196" rx="24" ry="22" fill="#060912"/>
+            <ellipse cx="237" cy="196" rx="24" ry="22" fill="none" stroke="#00ffa3" stroke-width="1.5"/>
+            <circle id="pupil-right" cx="237" cy="196" r="11" fill="#00ffa3" opacity="0.9"/>
+            <circle id="pupil-right-inner" cx="240" cy="193" r="6" fill="#060912"/>
+            <circle cx="242" cy="191" r="2.5" fill="white" opacity="0.6"/>
+            <rect class="eye-lid" x="213" y="174" width="48" height="22" rx="22" fill="#0c1f3f"/>
+          </g>
+
+          <!-- NOSE -->
+          <ellipse cx="200" cy="218" rx="8" ry="5" fill="#1e3a5f"/>
+          <ellipse cx="197" cy="217" rx="3" ry="2.5" fill="#0c1f3f"/>
+          <ellipse cx="203" cy="217" rx="3" ry="2.5" fill="#0c1f3f"/>
+
+          <!-- MOUTH NORMAL -->
+          <g class="monster-mouth-normal">
+            <path d="M 176 236 Q 200 252 224 236" stroke="#00ffa3" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.8"/>
+          </g>
+          <!-- MOUTH HAPPY -->
+          <g class="monster-mouth-happy">
+            <path d="M 172 230 Q 200 260 228 230" stroke="#00ffa3" stroke-width="2.5" stroke-linecap="round" fill="rgba(0,255,163,0.08)"/>
+            <!-- Teeth -->
+            <path d="M 183 234 L 183 244 L 189 244 L 189 234 Z" fill="white" opacity="0.9"/>
+            <path d="M 192 236 L 192 248 L 200 248 L 200 236 Z" fill="white" opacity="0.9"/>
+            <path d="M 201 236 L 201 248 L 209 248 L 209 236 Z" fill="white" opacity="0.9"/>
+            <path d="M 211 234 L 211 244 L 217 244 L 217 234 Z" fill="white" opacity="0.9"/>
+          </g>
+
+          <!-- ARMS -->
+          <!-- Left arm -->
+          <path d="M 90 260 Q 68 290 80 320 Q 86 338 102 330" stroke="#0c1f3f" stroke-width="22" stroke-linecap="round" fill="none"/>
+          <path d="M 90 260 Q 68 290 80 320 Q 86 338 102 330" stroke="#1a3060" stroke-width="14" stroke-linecap="round" fill="none"/>
+          <!-- Left hand / claws -->
+          <circle cx="102" cy="330" r="12" fill="#1e3a5f" stroke="rgba(0,255,163,0.15)" stroke-width="1"/>
+          <path d="M 94 325 L 88 312" stroke="#6c63ff" stroke-width="3" stroke-linecap="round"/>
+          <path d="M 102 322 L 100 308" stroke="#6c63ff" stroke-width="3" stroke-linecap="round"/>
+          <path d="M 110 325 L 114 312" stroke="#6c63ff" stroke-width="3" stroke-linecap="round"/>
+
+          <!-- Right arm -->
+          <path d="M 310 260 Q 332 290 320 320 Q 314 338 298 330" stroke="#0c1f3f" stroke-width="22" stroke-linecap="round" fill="none"/>
+          <path d="M 310 260 Q 332 290 320 320 Q 314 338 298 330" stroke="#1a3060" stroke-width="14" stroke-linecap="round" fill="none"/>
+          <!-- Right hand / claws -->
+          <circle cx="298" cy="330" r="12" fill="#1e3a5f" stroke="rgba(0,255,163,0.15)" stroke-width="1"/>
+          <path d="M 306 325 L 312 312" stroke="#6c63ff" stroke-width="3" stroke-linecap="round"/>
+          <path d="M 298 322 L 300 308" stroke="#6c63ff" stroke-width="3" stroke-linecap="round"/>
+          <path d="M 290 325 L 286 312" stroke="#6c63ff" stroke-width="3" stroke-linecap="round"/>
+
+          <!-- LEGS -->
+          <path d="M 170 415 Q 158 435 168 445" stroke="#1e3a5f" stroke-width="28" stroke-linecap="round" fill="none"/>
+          <ellipse cx="170" cy="445" rx="22" ry="10" fill="#162d50" stroke="rgba(0,255,163,0.1)" stroke-width="1"/>
+          <path d="M 230 415 Q 242 435 232 445" stroke="#1e3a5f" stroke-width="28" stroke-linecap="round" fill="none"/>
+          <ellipse cx="230" cy="445" rx="22" ry="10" fill="#162d50" stroke="rgba(0,255,163,0.1)" stroke-width="1"/>
+
+          <!-- Belly dots / pattern -->
+          <circle cx="188" cy="300" r="4" fill="rgba(0,255,163,0.15)"/>
+          <circle cx="200" cy="292" r="3" fill="rgba(0,255,163,0.12)"/>
+          <circle cx="212" cy="300" r="4" fill="rgba(0,255,163,0.15)"/>
+          <circle cx="200" cy="316" r="3.5" fill="rgba(0,255,163,0.12)"/>
+
+          <!-- Small spikes on back -->
+          <path d="M 148 155 L 144 135 L 158 150 Z" fill="#6c63ff" opacity="0.7"/>
+          <path d="M 200 148 L 196 122 L 212 142 Z" fill="#6c63ff" opacity="0.6"/>
+          <path d="M 252 155 L 256 135 L 242 150 Z" fill="#6c63ff" opacity="0.7"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-label reveal">About</div>
+  <h2 class="section-title reveal reveal-delay-1">
+    Who I Am
+  </h2>
+  <div class="about-grid">
+    <div class="about-text reveal reveal-delay-1">
+      <p>
+        I'm <strong>Muhammad Mahfuzh Mulk</strong>, a backend developer based in Indonesia.
+        I specialize in building clean, efficient, and scalable server-side systems
+        that power modern applications.
+      </p>
+      <p>
+        My focus is on crafting well-structured APIs, designing smart database schemas,
+        and ensuring that services communicate reliably. I care deeply about code quality,
+        performance, and writing systems that are a pleasure to maintain.
+      </p>
+      <p>
+        When I'm not architecting backends, you might find me exploring new tools,
+        tinkering with infrastructure, or leveling up on system design.
+      </p>
+    </div>
+    <div class="about-stats reveal reveal-delay-2">
+      <div class="stat-cell">
+        <span class="stat-number">3+</span>
+        <span class="stat-label">Years of experience</span>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-number">10+</span>
+        <span class="stat-label">Projects shipped</span>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-number">REST</span>
+        <span class="stat-label">API specialist</span>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-number">99%</span>
+        <span class="stat-label">Uptime obsessed</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="section-label reveal">Capabilities</div>
+  <h2 class="section-title reveal reveal-delay-1">Tech Stack</h2>
+  <div class="skills-grid">
+    <div class="skill-card reveal">
+      <span class="skill-icon">⚙️</span>
+      <div class="skill-name">Backend Development</div>
+      <div class="skill-tags">
+        <span class="skill-tag">Node.js</span>
+        <span class="skill-tag">Express</span>
+        <span class="skill-tag">Go</span>
+        <span class="skill-tag">Python</span>
+        <span class="skill-tag">REST API</span>
+      </div>
+    </div>
+    <div class="skill-card reveal reveal-delay-1">
+      <span class="skill-icon">🗄️</span>
+      <div class="skill-name">Databases</div>
+      <div class="skill-tags">
+        <span class="skill-tag">PostgreSQL</span>
+        <span class="skill-tag">MySQL</span>
+        <span class="skill-tag">MongoDB</span>
+        <span class="skill-tag">Redis</span>
+      </div>
+    </div>
+    <div class="skill-card reveal reveal-delay-2">
+      <span class="skill-icon">🐳</span>
+      <div class="skill-name">DevOps & Infra</div>
+      <div class="skill-tags">
+        <span class="skill-tag">Docker</span>
+        <span class="skill-tag">Linux</span>
+        <span class="skill-tag">Nginx</span>
+        <span class="skill-tag">CI/CD</span>
+      </div>
+    </div>
+    <div class="skill-card reveal reveal-delay-3">
+      <span class="skill-icon">🔐</span>
+      <div class="skill-name">Auth & Security</div>
+      <div class="skill-tags">
+        <span class="skill-tag">JWT</span>
+        <span class="skill-tag">OAuth2</span>
+        <span class="skill-tag">bcrypt</span>
+        <span class="skill-tag">HTTPS</span>
+      </div>
+    </div>
+    <div class="skill-card reveal">
+      <span class="skill-icon">📡</span>
+      <div class="skill-name">Architecture</div>
+      <div class="skill-tags">
+        <span class="skill-tag">Microservices</span>
+        <span class="skill-tag">MVC</span>
+        <span class="skill-tag">Clean Arch</span>
+        <span class="skill-tag">SOLID</span>
+      </div>
+    </div>
+    <div class="skill-card reveal reveal-delay-1">
+      <span class="skill-icon">🔧</span>
+      <div class="skill-name">Tools</div>
+      <div class="skill-tags">
+        <span class="skill-tag">Git</span>
+        <span class="skill-tag">Postman</span>
+        <span class="skill-tag">VS Code</span>
+        <span class="skill-tag">Swagger</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="section-label reveal">Work</div>
+  <h2 class="section-title reveal reveal-delay-1">Selected Projects</h2>
+  <div class="projects-grid">
+
+    <div class="project-card wide reveal">
+      <div class="project-number">01</div>
+      <div class="project-name">API Service Platform</div>
+      <p class="project-desc">
+        A scalable REST API platform built with Node.js and PostgreSQL.
+        Features JWT authentication, role-based access control, rate limiting,
+        and comprehensive API documentation via Swagger.
+      </p>
+      <div class="project-stack">
+        <span class="project-tag">Node.js</span>
+        <span class="project-tag">PostgreSQL</span>
+        <span class="project-tag">JWT</span>
+        <span class="project-tag">Swagger</span>
+        <span class="project-tag">Docker</span>
+      </div>
+      <div class="project-links">
+        <a href="#" class="project-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+          GitHub
+        </a>
+      </div>
+    </div>
+
+    <div class="project-card narrow reveal reveal-delay-1">
+      <div class="project-number">02</div>
+      <div class="project-name">Real-time Chat Backend</div>
+      <p class="project-desc">
+        WebSocket-based chat service supporting rooms, private messages,
+        and message history with Redis pub/sub.
+      </p>
+      <div class="project-stack">
+        <span class="project-tag">Node.js</span>
+        <span class="project-tag">Socket.IO</span>
+        <span class="project-tag">Redis</span>
+        <span class="project-tag">MongoDB</span>
+      </div>
+    </div>
+
+    <div class="project-card full reveal">
+      <div class="project-number">03</div>
+      <div class="project-name">E-Commerce Backend</div>
+      <p class="project-desc">
+        Full-featured e-commerce API with product catalog, cart management,
+        payment integration, and order tracking. Built with clean architecture
+        principles for easy maintenance and scalability.
+      </p>
+      <div class="project-stack">
+        <span class="project-tag">Express</span>
+        <span class="project-tag">MySQL</span>
+        <span class="project-tag">Midtrans</span>
+        <span class="project-tag">Redis</span>
+      </div>
+    </div>
+
+    <div class="project-card full reveal reveal-delay-1">
+      <div class="project-number">04</div>
+      <div class="project-name">Auth Microservice</div>
+      <p class="project-desc">
+        Standalone authentication microservice supporting OAuth2, JWT refresh
+        tokens, device management, and session revocation. Designed as a
+        drop-in auth layer for larger systems.
+      </p>
+      <div class="project-stack">
+        <span class="project-tag">Go</span>
+        <span class="project-tag">PostgreSQL</span>
+        <span class="project-tag">OAuth2</span>
+        <span class="project-tag">gRPC</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-inner">
+    <div class="section-label reveal" style="justify-content:center">Contact</div>
+    <h2 class="contact-big reveal reveal-delay-1">
+      Let's build something<br>
+      <span class="green">great together</span>
+    </h2>
+    <p class="contact-sub reveal reveal-delay-2">
+      Open for freelance projects, collaborations, or full-time opportunities.
+      Drop me a message and let's talk.
+    </p>
+    <a href="mailto:mulki@alugra.co.id" class="contact-email reveal reveal-delay-2">
+      mulki@alugra.co.id
+    </a>
+    <div class="social-links reveal reveal-delay-3">
+      <a href="https://github.com/" class="social-link" target="_blank">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>
+        GitHub
+      </a>
+      <a href="https://linkedin.com/" class="social-link" target="_blank">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+        LinkedIn
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span>Muhammad Mahfuzh Mulk</span>
+  <span style="font-size:0.65rem">Built with care &amp; a cyberpunk monster</span>
+  <span id="footer-time"></span>
+</footer>
+
+<script>
+  /* ── CURSOR ─────────────────────────────────────────── */
+  const dot  = document.getElementById('cursor-dot');
+  const ring = document.getElementById('cursor-ring');
+  let mx = 0, my = 0;
+  let rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    dot.style.left  = mx + 'px';
+    dot.style.top   = my + 'px';
+  });
+
+  (function animRing() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    ring.style.left = rx + 'px';
+    ring.style.top  = ry + 'px';
+    requestAnimationFrame(animRing);
+  })();
+
+  /* ── MONSTER EYE TRACKING ───────────────────────────── */
+  const svgEl = document.getElementById('monster-svg');
+  const monsterContainer = document.getElementById('monster-container');
+  const pupilL  = document.getElementById('pupil-left');
+  const pupilLi = document.getElementById('pupil-left-inner');
+  const pupilR  = document.getElementById('pupil-right');
+  const pupilRi = document.getElementById('pupil-right-inner');
+
+  function trackEyes(e) {
+    const rect = svgEl.getBoundingClientRect();
+    const svgW = rect.width;
+    const svgH = rect.height;
+    const scaleX = 400 / svgW;
+    const scaleY = 460 / svgH;
+
+    const mouseX = (e.clientX - rect.left) * scaleX;
+    const mouseY = (e.clientY - rect.top)  * scaleY;
+
+    // Eye centers in SVG coords
+    const eyes = [
+      { cx: 163, cy: 196, pl: pupilL,  pli: pupilLi, ox: 166, oy: 193 },
+      { cx: 237, cy: 196, pl: pupilR,  pli: pupilRi, ox: 240, oy: 193 },
+    ];
+
+    eyes.forEach(({ cx, cy, pl, pli, ox, oy }) => {
+      const dx = mouseX - cx;
+      const dy = mouseY - cy;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      const maxShift = 6;
+      const norm = dist > 0.01 ? Math.min(dist, 80) / 80 : 0;
+      const nx = (dx / (dist||1)) * maxShift * norm;
+      const ny = (dy / (dist||1)) * maxShift * norm;
+      pl.setAttribute('cx',  cx + nx);
+      pl.setAttribute('cy',  cy + ny);
+      pli.setAttribute('cx', ox + nx);
+      pli.setAttribute('cy', oy + ny);
+    });
+  }
+
+  document.addEventListener('mousemove', trackEyes);
+
+  /* ── MONSTER HOVER REACTION ─────────────────────────── */
+  monsterContainer.addEventListener('mouseenter', () => {
+    monsterContainer.classList.add('monster-excited');
+    monsterContainer.style.animation = 'none';
+  });
+  monsterContainer.addEventListener('mouseleave', () => {
+    monsterContainer.classList.remove('monster-excited');
+    monsterContainer.style.animation = '';
+  });
+
+  /* Monster click - jump */
+  monsterContainer.addEventListener('click', () => {
+    const w = monsterContainer;
+    w.style.transform = 'translateY(-30px) scale(1.05)';
+    w.style.transition = 'transform 0.18s cubic-bezier(0.34,1.56,0.64,1)';
+    setTimeout(() => {
+      w.style.transform = '';
+      w.style.transition = 'transform 0.4s cubic-bezier(0.34,1.56,0.64,1)';
+    }, 200);
+  });
+
+  /* ── SCROLL REVEAL ──────────────────────────────────── */
+  const revealEls = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(el => {
+      if (el.isIntersecting) {
+        el.target.classList.add('visible');
+        observer.unobserve(el.target);
+      }
+    });
+  }, { threshold: 0.12 });
+
+  revealEls.forEach(el => observer.observe(el));
+
+  /* Trigger hero reveals immediately */
+  document.querySelectorAll('#hero .reveal').forEach(el => {
+    setTimeout(() => el.classList.add('visible'), 100);
+  });
+
+  /* ── SPOTLIGHT ON PROJECT CARDS ─────────────────────── */
+  document.querySelectorAll('.project-card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const r  = card.getBoundingClientRect();
+      const x  = e.clientX - r.left;
+      const y  = e.clientY - r.top;
+      card.style.setProperty('--mx', x + 'px');
+      card.style.setProperty('--my', y + 'px');
+      const after = card.querySelector('::after');
+    });
+  });
+
+  /* ── FOOTER TIME ────────────────────────────────────── */
+  const timeEl = document.getElementById('footer-time');
+  function updateTime() {
+    const now = new Date();
+    timeEl.textContent = now.toLocaleTimeString('id-ID', {
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      timeZone: 'Asia/Makassar'
+    }) + ' WITA';
+  }
+  updateTime();
+  setInterval(updateTime, 1000);
+
+  /* ── NAV SCROLL HIDE ─────────────────────────────────── */
+  let lastY = 0;
+  const nav = document.querySelector('nav');
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    nav.style.transform = y > lastY && y > 80 ? 'translateY(-100%)' : 'translateY(0)';
+    nav.style.transition = 'transform 0.3s ease';
+    lastY = y;
+  }, { passive: true });
+</script>
+</body>
+</html>
